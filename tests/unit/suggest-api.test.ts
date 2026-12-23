@@ -101,7 +101,7 @@ describe("POST /api/proposals/suggest", () => {
       expect(prompt).toContain("Weekend trips");
       expect(prompt).toContain("Places to visit near Cluj");
       expect(prompt).toContain("Existing idea");
-      expect(opts).toEqual({ maxTokens: 2048, temperature: 0.65 });
+      expect(opts).toEqual({ maxTokens: 2700 });
     });
 
     it("includes locale in prompt", async () => {
@@ -210,13 +210,13 @@ describe("POST /api/proposals/suggest", () => {
       expect(data.proposals[0].title).toBe("Retry");
     });
 
-    it("uses lower temperature and strict prompt on retry", async () => {
+    it("uses strict prompt on retry", async () => {
       mockedLLM
         .mockResolvedValueOnce({ text: "no json here", modelUsed: "gemini" })
         .mockResolvedValueOnce({ text: "[]", modelUsed: "gemini" });
       await POST(makeRequest(validBody));
       const [retryPrompt, retryOpts] = mockedLLM.mock.calls[1];
-      expect(retryOpts).toEqual({ maxTokens: 2048, temperature: 0.4 });
+      expect(retryOpts).toEqual({ maxTokens: 2700 });
       expect(retryPrompt).toContain("IMPORTANT");
       expect(retryPrompt).toContain("raw JSON array");
     });

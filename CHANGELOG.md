@@ -10,6 +10,8 @@
 
 ### Changed
 
+- Default AI model is now **Claude Haiku 5.5** (`claude-haiku-5-5`). Sampling parameters are no longer sent (the model rejects them), thinking is explicitly off to keep the previous behavior, output caps are about 30% higher for the new tokenizer, refusals fall back like any other failure, and cost tracking uses the new rates. `ANTHROPIC_MODEL` still overrides the default and must be updated in each environment. Not deployed.
+
 - Polish only the essential preview after adversarial Opus 5.5 reviews: keyboard-safe logout, correct search autocomplete/Escape/stale-result handling, guest return context, bounded project summaries, recoverable account forms, predictable creation cancel and explicitly opted-in compact Projects pagination. Closed mobile charts no longer inherit desktop fades/hover hints. Production and project actions/data remain unchanged (#90).
 
 - Compact mobile proposal headers into one row, retaining 44px vote/discussion/file targets and fixed consensus-chart height. Touch descriptions open on demand; desktop persistent previews remain (#89). Existing summary browser expectations change only for the approved mobile requirement.

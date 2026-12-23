@@ -59,8 +59,7 @@ describe("generateSummaryFromText", () => {
 
     const callArgs = mockedComplete.mock.calls[0];
     expect(callArgs[1]).toEqual({
-      maxTokens: 180,
-      temperature: 0.4,
+      maxTokens: 240,
     });
   });
 

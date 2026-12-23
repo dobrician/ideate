@@ -27,7 +27,7 @@ The isolated preview has completed an adversarial Opus 5.5 polish cycle: dependa
 - **Auth:** SurCod SSO exclusively (OIDC + PKCE), JWT application sessions
 - **UI:** Tailwind CSS 4 + shadcn/ui
 - **Testing:** Vitest (unit) + Playwright (E2E + smoke)
-- **AI:** Pluggable LLM (Gemini / OpenAI) for summarization
+- **AI:** Anthropic Claude (Haiku 5.5 by default) for summaries, similarity and suggestions
 - **Deploy:** Docker multi-stage build
 - **CI/CD:** GitHub Actions (lint, typecheck, test, build)
 - **i18n:** English + Romanian with locale switcher
@@ -101,7 +101,7 @@ See [`.env.example`](.env.example) for all required variables.
 Key ones:
 - `JWT_SECRET` — Generate with `openssl rand -base64 32`
 - `SMTP_*` — Optional email provider for notifications; authentication sends no email
-- `GEMINI_API_KEY` / `OPENAI_API_KEY` — AI summarization
+- `ANTHROPIC_API_KEY` — AI features; `ANTHROPIC_MODEL` overrides the default `claude-haiku-5-5`
 - `APP_URL` — Public URL (e.g., `https://ideate.surcod.ro`)
 
 ### SurCod SSO and shared projects
@@ -162,7 +162,7 @@ Key endpoints:
 
 - **RBAC** — 4 roles with 13 granular permissions
 - **Real-time voting** — SSE-based live vote count updates
-- **AI summaries** — Gemini/OpenAI for project and proposal summaries
+- **AI summaries** — Claude for project and proposal summaries
 - **Full-text search** — SQLite FTS5 across projects and proposals
 - **Audit logging** — track all user actions
 - **i18n** — English and Romanian with locale switcher

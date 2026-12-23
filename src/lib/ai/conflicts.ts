@@ -204,8 +204,7 @@ async function llmConflictAnalysis(
     ].join("\n");
 
     const { text } = await completeWithFallback(prompt, {
-      maxTokens: 200,
-      temperature: 0.2,
+      maxTokens: 260,
     });
 
     if (!text) return null;
