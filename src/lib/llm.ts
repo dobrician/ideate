@@ -11,7 +11,7 @@ import { getCachedResponse, setCachedResponse } from "@/lib/llm-cache";
 
 const llmLog = logger.child({ module: "llm" });
 
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-haiku-4-5-20251001";
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY;
 const ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -30,7 +30,6 @@ const MAX_TOKENS_PER_HOUR = parseInt(
 
 interface LLMOptions {
   maxTokens?: number;
-  temperature?: number;
 }
 
 interface LLMResult {
@@ -40,9 +39,12 @@ interface LLMResult {
   tokensUsed: number;
 }
 
-/** Cost per 1K tokens (approximate, in USD) — Claude Haiku 4.5 */
+/**
+ * Cost per 1K tokens (approximate, in USD) — Claude Haiku 5.5, prompts up to
+ * 100K tokens (longer prompts are billed at 5x these rates).
+ */
 const COST_PER_1K: Record<string, { input: number; output: number }> = {
-  anthropic: { input: 0.001, output: 0.005 },
+  anthropic: { input: 0.0001, output: 0.0005 },
 };
 
 interface UsageWindow {
@@ -130,12 +132,13 @@ async function callAnthropic(
     return { text: null, status: 429, tokensUsed: 0 };
   }
 
-  // Claude Haiku 4.5 rejects requests specifying both temperature and top_p,
-  // so the body only carries temperature.
+  // Claude Haiku 5.5 rejects non-default sampling parameters (400), so none are sent.
+  // It also thinks by default, which would consume these small max_tokens caps;
+  // Haiku 4.5 accepts "disabled" too, so ANTHROPIC_MODEL can be rolled back alone.
   const body = {
     model: ANTHROPIC_MODEL,
-    max_tokens: opts.maxTokens ?? 320,
-    temperature: opts.temperature ?? 0.4,
+    max_tokens: opts.maxTokens ?? 420,
+    thinking: { type: "disabled" },
     messages: [{ role: "user", content: prompt }],
   };
 
@@ -181,6 +184,14 @@ async function callAnthropic(
       }
 
       const data = await response.json();
+      // Safety classifiers can decline with HTTP 200; any partial text is unusable.
+      if (data?.stop_reason === "refusal") {
+        llmLog.warn(
+          { provider: "anthropic", model: ANTHROPIC_MODEL, latencyMs, category: data.stop_details?.category ?? null },
+          "LLM request refused"
+        );
+        return { text: null, status: response.status, tokensUsed: 0 };
+      }
       const text =
         Array.isArray(data?.content)
           ? data.content
@@ -196,6 +207,7 @@ async function callAnthropic(
       llmLog.info({
         provider: "anthropic", model: ANTHROPIC_MODEL, latencyMs, attempt,
         promptLen: prompt.length, responseLen: text?.length ?? 0,
+        stopReason: data?.stop_reason ?? null,
         tokensUsed, costUsd: (tokensUsed / 1000) * COST_PER_1K.anthropic.output,
       }, "LLM request completed");
       return { text, tokensUsed };

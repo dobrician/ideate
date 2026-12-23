@@ -154,8 +154,7 @@ export async function POST(request: Request) {
 
     const prompt = buildPrompt(body);
     const { text, modelUsed } = await completeWithFallback(prompt, {
-      maxTokens: 2048,
-      temperature: 0.65,
+      maxTokens: 2700,
     });
 
     if (!text) {
@@ -171,8 +170,7 @@ export async function POST(request: Request) {
     if (proposals.length === 0) {
       const retryPrompt = buildPrompt(body, true);
       const retry = await completeWithFallback(retryPrompt, {
-        maxTokens: 2048,
-        temperature: 0.4,
+        maxTokens: 2700,
       });
       if (retry.text) {
         proposals = tryParseSuggestions(retry.text);

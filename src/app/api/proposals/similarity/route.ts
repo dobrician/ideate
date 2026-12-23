@@ -221,11 +221,10 @@ export async function POST(request: Request) {
     }
 
     const prompt = buildPrompt(body);
-    // Each match entry is ~80-120 tokens (id + similarity + explanation).
+    // Each match entry is ~105-155 tokens (id + similarity + explanation).
     // Budget for ~20 returned matches with a comfortable headroom.
     const { text } = await completeWithFallback(prompt, {
-      maxTokens: 2048,
-      temperature: 0.2,
+      maxTokens: 2700,
     });
 
     if (!text) {
