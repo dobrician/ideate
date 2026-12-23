@@ -1,5 +1,11 @@
 # Ideate — canonical handover
 
+## Claude Haiku 5.5 — production, 23 December 2026
+
+DC approved the paid probe and the release. Main `7dedd7f` (#92), production image `078df450612e`, rollback image `96d45a6855c4` together with the previous `ANTHROPIC_MODEL` value (see `ops/README.md`).
+
+Validation: five live calls through the application code on fictional data (summary, duplicates, suggestions, conflict, no conflict) all returned HTTP 200 with `end_turn` and parsed correctly, for $0.0013. After deploy, one more call ran in a temporary container with the production image and environment file and an isolated database. All 22 public smoke tests pass on both hosts. Hashes of users (68), projects (7), proposals (37), votes (187) and comments (44) match before and after. Not verified: a complete authenticated SSO login, since the stored browser sessions have expired. CI Smoke and E2E cannot start because Playwright 1.58.2 does not support the Ubuntu 26.04 runner.
+
 ## Approved production promotion — 4 October
 
 DC approved publishing the reviewed essential user experience. PR #86 was squash-merged into #73, then #73 into main (`160b646`); application/test source matches the reviewed `ecb537d`. Production now runs image `96d45a6855c4` (`localhost/ideate-essential:20261004-ecb537d`, also `docker.io/library/ideate-staging:latest`) through the unchanged `ideate-staging.service` on :4100. The existing production volume, environment, Redis and SurCod SSO credentials/origins are retained. Test remains on its independent `.next-opus-polish` runtime and synthetic database.
