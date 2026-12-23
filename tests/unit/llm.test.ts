@@ -146,6 +146,55 @@ describe("completeWithFallback basic behavior", () => {
     expect(calledUrl).toContain("api.anthropic.com");
   });
 
+  it("should send a request body Claude Haiku 5.5 accepts", async () => {
+    const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
+    fetchMock.mockResolvedValue(anthropicResponse("ok"));
+    globalThis.fetch = fetchMock;
+
+    const { completeWithFallback } = await loadLLM({ ANTHROPIC_MODEL: undefined });
+    await completeWithFallback("prompt", { maxTokens: 240 });
+
+    // Exact match: sampling parameters would be rejected with a 400.
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      model: "claude-haiku-5-5",
+      max_tokens: 240,
+      thinking: { type: "disabled" },
+      messages: [{ role: "user", content: "prompt" }],
+    });
+  });
+
+  it("should let ANTHROPIC_MODEL override the default model", async () => {
+    const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
+    fetchMock.mockResolvedValue(anthropicResponse("ok"));
+    globalThis.fetch = fetchMock;
+
+    const { completeWithFallback } = await loadLLM({ ANTHROPIC_MODEL: "claude-haiku-4-5-20251001" });
+    await completeWithFallback("prompt");
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+    expect(body.model).toBe("claude-haiku-4-5-20251001");
+  });
+
+  it("should discard and not cache partial text when the model refuses", async () => {
+    const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
+    fetchMock.mockResolvedValue(mockResponse({
+      content: [{ type: "text", text: "partial" }],
+      stop_reason: "refusal",
+      stop_details: { type: "refusal", category: "general_harms" },
+      usage: { input_tokens: 10, output_tokens: 2 },
+    }));
+    globalThis.fetch = fetchMock;
+
+    const { completeWithFallback } = await loadLLM();
+    const { setCachedResponse } = await import("@/lib/llm-cache");
+    vi.mocked(setCachedResponse).mockClear();
+
+    const result = await completeWithFallback("prompt");
+    expect(result).toEqual({ text: null, modelUsed: null });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(setCachedResponse).not.toHaveBeenCalled();
+  });
+
   it("should throttle Anthropic for 15 minutes on a 429 response", async () => {
     const fetchMock = vi.fn<(input: string | URL | Request, init?: RequestInit) => Promise<Response>>();
     fetchMock.mockResolvedValueOnce(mockResponse({ error: "rate limited" }, 429));
